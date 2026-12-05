@@ -7,6 +7,10 @@ A finance-grade reconciliation of the [UCI Online Retail dataset](https://archiv
 sales figure that reconciles to source, and merchandising needs to know which products look different once credits
 are taken into account.
 
+[Download the Excel dashboard](https://github.com/akanksha-ghadage/online-retail-sales-reconciliation/raw/main/excel/Retail_Sales_Reconciliation.xlsx) · [Read the finance handoff](reports/finance_handoff.md)
+
+The published workbook was finalized in Microsoft Excel for Windows with Power Query, native PivotTables, PivotCharts, and month and country slicers. Open the **Dashboard** tab for the executive view. The Windows setup script is available for rebuilding those objects after regenerating the workbook.
+
 ## Results
 
 | Measure (full period) | GBP |
@@ -28,7 +32,7 @@ are taken into account.
 | Path | What it is |
 | --- | --- |
 | `excel/Retail_Sales_Reconciliation.xlsx` | The workbook: Dashboard, Monthly Pivot, Product Review, Checks, Exceptions, Reconciliation, Recon Sample, ProductLookup, Lines (every source row), SQL output, Notes, Power Query M |
-| `excel/finish_in_excel.ps1` | Adds the Excel-only objects: Power Query queries, native PivotTables, PivotCharts and slicers (needs Excel for Windows) |
+| `excel/finish_in_excel.ps1` | Rebuilds the Power Query queries, native PivotTables, PivotCharts, and slicers in Excel for Windows |
 | `powerquery/*.pq` | Power Query M: source parameter, `qryLines`, `qryProductLookup`, `qryProductSummary` |
 | `sql/01-06_*.sql` | SQL report (SQLite): classification, audit, month x country with `LAG`, product ranks with `ROW_NUMBER`, exceptions |
 | `sql/output/*.csv` | SQL results |
@@ -69,8 +73,7 @@ python sql/run_sql.py work                                   # independent SQL r
 python python/build_wb.py work excel/Retail_Sales_Reconciliation.xlsx
 ```
 
-Open the workbook in Excel, or recalculate it with LibreOffice, so the formula values are cached. To add the native
-PivotTables, PivotCharts, slicers and Power Query connection, run this on Windows:
+After regenerating the workbook, open it in Excel to recalculate formulas. To rebuild the native PivotTables, PivotCharts, slicers, and Power Query connection, run this in Windows with Microsoft Excel installed:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File excel\finish_in_excel.ps1 -Workbook excel\Retail_Sales_Reconciliation.xlsx -Source "data\Online Retail.xlsx"
