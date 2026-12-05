@@ -1,0 +1,33 @@
+Section A - line accounting (Excel = workbook formulas over Lines sheet; SQL = sql/02-03 over raw source)
+Bucket,Excel lines,SQL lines,Difference,Excel source value (GBP),SQL source value (GBP),Difference (GBP)
+Included - Sale,522540,522540,0,10247219.32,10247219.32,0.0
+Included - Credit - C cancellation,8668,8668,0,-475901.16,-475901.16,0.0
+Included - Credit - non-C negative,0,0,0,0.0,0.0,0.0
+E1 Invalid field,0,0,0,0.0,0.0,0.0
+E2 Bad-debt adjustment (A invoice),3,3,0,-11062.06,-11062.06,0.0
+E3 Non-merchandise code,2943,2943,0,-33898.89,-33898.89,0.0
+"E4 Zero price, negative qty (stock adjustment)",1336,1336,0,0.0,0.0,0.0
+"E5 Zero price, positive qty",1162,1162,0,0.0,0.0,0.0
+E6 Negative unit price,0,0,0,0.0,0.0,0.0
+E7 Exact repeat of earlier line,5257,5257,0,21390.72,21390.72,0.0
+Total accounted for,541909,541909,0,9747747.93,9747747.93,0.0
+Source lines in Online Retail.xlsx,541909,541909,0,9747747.93,,
+Unaccounted lines (source - accounted),0,0,,0.0,,
+Included lines / Excluded lines,531208,10701,<- included | excluded (Excel),,,
+
+Section B - monthly totals in GBP (PASS = every |diff| < 0.005)
+Invoice month,Excel gross,SQL gross,Diff gross,Excel credits,SQL credits,Diff credits,Excel net,SQL net,Diff net,Pass (all |diff| < 0.005),Month status
+2010-12,775638.36,775638.36,0,17547.86,17547.86,0,758090.5,758090.5,0,PASS,Complete
+2011-01,670380.24,670380.24,0,91525.05,91525.05,0,578855.19,578855.19,0,PASS,Complete
+2011-02,507799.87,507799.87,0,8335.52,8335.52,0,499464.35,499464.35,0,PASS,Complete
+2011-03,689833.51,689833.51,0,10504.3,10504.3,0,679329.21,679329.21,0,PASS,Complete
+2011-04,515377.99,515377.99,0,33316.06,33316.06,0,482061.93,482061.93,0,PASS,Complete
+2011-05,739953.0,739953.0,0,8948.23,8948.23,0,731004.77,731004.77,0,PASS,Complete
+2011-06,737558.98,737558.98,0,13713.84,13713.84,0,723845.14,723845.14,0,PASS,Complete
+2011-07,688219.34,688219.34,0,11407.26,11407.26,0,676812.08,676812.08,0,PASS,Complete
+2011-08,724216.5,724216.5,0,22926.57,22926.57,0,701289.93,701289.93,0,PASS,Complete
+2011-09,1028320.38,1028320.38,0,16980.64,16980.64,0,1011339.74,1011339.74,0,PASS,Complete
+2011-10,1103314.25,1103314.25,0,41613.03,41613.03,0,1061701.22,1061701.22,0,PASS,Complete
+2011-11,1452115.98,1452115.98,0,24991.44,24991.44,0,1427124.54,1427124.54,0,PASS,Complete
+2011-12,614490.92,614490.92,0,174091.36,174091.36,0,440399.56,440399.56,0,PASS,Partial (1-9 Dec)
+Full period,10247219.32,10247219.32,0,475901.16,475901.16,0,9771318.16,9771318.16,0,PASS,

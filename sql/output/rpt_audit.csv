@@ -1,0 +1,8 @@
+Bucket,Lines,SourceValue
+E2 Bad-debt adjustment (A invoice),3,-11062.06
+E3 Non-merchandise code,2943,-33898.89
+"E4 Zero price, negative qty (stock adjustment)",1336,0.0
+"E5 Zero price, positive qty",1162,0.0
+E7 Exact repeat of earlier line,5257,21390.72
+Included - Credit - C cancellation,8668,-475901.16
+Included - Sale,522540,10247219.32

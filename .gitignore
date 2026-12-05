@@ -1,0 +1,6 @@
+data/
+work/
+*.pkl
+*.db
+~$*.xlsx
+__pycache__/
