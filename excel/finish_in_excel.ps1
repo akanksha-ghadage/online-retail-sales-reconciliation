@@ -121,6 +121,9 @@ Log "Opening $Workbook"
 $xl = New-Object -ComObject Excel.Application
 $xl.Visible = $false; $xl.DisplayAlerts = $false; $xl.ScreenUpdating = $false
 try {
+  Log ("Spreadsheet app: {0} version {1} at {2}" -f $xl.Name, $xl.Version, $xl.Path)
+  if ($xl.Name -notmatch 'Microsoft Excel') { throw "Excel.Application is '$($xl.Name)', not Microsoft Excel. Power Query and PivotCharts need Microsoft Excel for Windows." }
+  if ([double]$xl.Version -lt 16) { Log 'WARNING: Excel older than 2016; Power Query COM loading may not work.' }
   $wb = $xl.Workbooks.Open($Workbook)
   $xl.Calculation = -4135   # manual while building
 
@@ -208,7 +211,8 @@ in
 
   # ---------------- PivotTables ----------------
   $lastRow = $wb.Worksheets.Item('Lines').Cells.Item($wb.Worksheets.Item('Lines').Rows.Count, 1).End(-4162).Row
-  $srcRange = "Lines!R1C1:R${lastRow}C19"
+  $srcRange = $wb.Worksheets.Item('Lines').Range("A1:S$lastRow")
+  Log "PivotTable source: Lines!A1:S$lastRow"
   $pc = $wb.PivotCaches().Create(1, $srcRange, 6)
   $GBP = '"£"#,##0;("£"#,##0);"-"'
 
