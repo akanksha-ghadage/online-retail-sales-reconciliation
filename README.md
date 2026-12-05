@@ -11,6 +11,8 @@ are taken into account.
 
 The published workbook was finalized in Microsoft Excel for Windows with Power Query, native PivotTables, PivotCharts, and month and country slicers. Open the **Dashboard** tab for the executive view. The Windows setup script is available for rebuilding those objects after regenerating the workbook.
 
+![Static overview of the workbook showing gross sales, credits, net sales, and monthly charts](reports/dashboard-overview.png)
+
 ## Results
 
 | Measure (full period) | GBP |
