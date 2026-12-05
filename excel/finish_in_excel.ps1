@@ -119,6 +119,22 @@ $Workbook = (Resolve-Path $Workbook).Path
 $Source   = (Resolve-Path $Source).Path
 Log "Opening $Workbook"
 $xl = New-Object -ComObject Excel.Application
+# WPS Office registers itself as Excel.Application in the 64-bit COM view and reports Name = "Microsoft Excel"
+# (Version 12.0, Path under Kingsoft). Microsoft Excel may still own the 32-bit (WOW6432Node) registration,
+# so if we got WPS from a 64-bit host, relaunch this script under 32-bit Windows PowerShell.
+if ($xl.Path -match 'Kingsoft|WPS' -or [double]$xl.Version -lt 14) {
+  $fake = "{0} {1} at {2}" -f $xl.Name, $xl.Version, $xl.Path
+  $xl.Quit(); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($xl); $xl = $null
+  $ps32 = Join-Path $env:WINDIR 'SysWOW64\WindowsPowerShell\v1.0\powershell.exe'
+  if ([Environment]::Is64BitProcess -and (Test-Path $ps32)) {
+    Log "Excel.Application resolved to WPS ($fake). Relaunching under 32-bit PowerShell to reach Microsoft Excel..."
+    $a = @('-NoProfile','-ExecutionPolicy','Bypass','-File', $PSCommandPath, '-Workbook', $Workbook, '-Source', $Source, '-PqFolder', $PqFolder)
+    if ($SkipReload) { $a += '-SkipReload' }
+    & $ps32 @a
+    exit $LASTEXITCODE
+  }
+  throw "Excel.Application is $fake (WPS Office), not Microsoft Excel. Power Query and PivotCharts need Microsoft Excel for Windows."
+}
 $xl.Visible = $false; $xl.DisplayAlerts = $false; $xl.ScreenUpdating = $false
 try {
   Log ("Spreadsheet app: {0} version {1} at {2}" -f $xl.Name, $xl.Version, $xl.Path)
@@ -159,6 +175,7 @@ try {
     $qt.AdjustColumnWidth = $true
     $qt.RefreshStyle = 1
     [void]$qt.Refresh($false)
+    try { $qt.WorkbookConnection.Name = "Query - $qname" } catch { }
     Log "$qname loaded to $sheetName : $($lo.ListRows.Count) rows"
     return $lo
   }
@@ -196,7 +213,11 @@ in
   foreach ($lo in @($diagWs.ListObjects)) { $lo.Delete() }
   $diagWs.Delete()
   foreach ($q in @($wb.Queries)) { if ($q.Name -eq 'qryDiagnostic') { $q.Delete() } }
-  foreach ($cn in @($wb.Connections)) { if ($cn.Name -like '*qryDiagnostic*') { $cn.Delete() } }
+  # Excel names the connection "Connection", so match on the connection string, not the name
+  foreach ($cn in @($wb.Connections)) {
+    $cs = try { $cn.OLEDBConnection.Connection } catch { '' }
+    if ($cn.Name -like '*qryDiagnostic*' -or $cs -like '*Location=qryDiagnostic;*') { $cn.Delete() }
+  }
 
   if ($reloadOk) {
     Log 'Queries are healthy. Reloading Lines and ProductLookup from Power Query...'
@@ -245,7 +266,7 @@ in
   $pcs = $wb.Worksheets.Add([Type]::Missing, $wb.Worksheets.Item($wb.Worksheets.Count))
   $pcs.Name = 'PivotChart Data'
   $ptChart1 = New-Pivot 'PivotChart Data' 'A3' 'pvtChartGrossNet' 'InvoiceMonth' @(@('GrossAmt','Gross sales '), @('NetAmt','Net sales '))
-  $ptChart2 = New-Pivot 'PivotChart Data' 'F3' 'pvtChartCredit'  'InvoiceMonth' @(@('CreditAmt','Credit value '))
+  $ptChart2 = New-Pivot 'PivotChart Data' 'F3' 'pvtChartCredit'  'InvoiceMonth' @(,@('CreditAmt','Credit value '))
 
   # ---------------- PivotCharts + slicers on the Dashboard ----------------
   $d = $wb.Worksheets.Item('Dashboard')
