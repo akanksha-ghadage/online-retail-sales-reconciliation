@@ -133,7 +133,11 @@ try {
   Set-Query 'SourceFilePath' $srcM
   foreach ($n in 'qryLines','qryProductLookup','qryProductSummary') {
     $f = Join-Path $PqFolder "$n.pq"
-    if (Test-Path $f) { Set-Query $n ([IO.File]::ReadAllText($f)) } else { Set-Query $n $EmbeddedM[$n] }
+    $mText = if (Test-Path $f) { [IO.File]::ReadAllText($f) } else { $EmbeddedM[$n] }
+    # inline the source path so qryLines touches the file directly (avoids the Formula.Firewall
+    # "references other queries" error that a separate parameter query can trigger)
+    if ($n -eq 'qryLines') { $mText = $mText.Replace('File.Contents(SourceFilePath)', 'File.Contents("' + $Source.Replace('"','""') + '")') }
+    Set-Query $n $mText
   }
   Log "Queries added: $(@($wb.Queries | ForEach-Object Name) -join ', ')"
 
@@ -155,12 +159,51 @@ try {
     Log "$qname loaded to $sheetName : $($lo.ListRows.Count) rows"
     return $lo
   }
+
+  # Step 1: a tiny diagnostic query evaluates the real queries and returns their row count or the exact
+  # Power Query error text (Excel's COM layer only reports a generic E_FAIL).
+  $diagM = @'
+let
+    Test = (name as text, t as function) =>
+        let r = try Table.RowCount(t()) in
+        {name, if r[HasError] then "ERROR: " & Text.From(r[Error][Reason]) & " | " & Text.From(r[Error][Message])
+                                     & " | " & (try Text.From(r[Error][Detail]) otherwise "")
+               else Text.From(r[Value])}
+in
+    #table({"Query", "Result"}, {Test("qryLines", () => qryLines), Test("qryProductLookup", () => qryProductLookup)})
+'@
+  Set-Query 'qryDiagnostic' $diagM
+  $diagWs = $wb.Worksheets.Add()
+  $diagWs.Name = 'PQ_Diagnostic'
+  $reloadOk = $false
   if (-not $SkipReload) {
-    Log 'Refreshing qryLines (541,909 rows; this takes a few minutes)...'
+    Log 'Testing the Power Query queries (reads all 541,909 rows; a few minutes)...'
+    try {
+      [void](Load-Query 'qryDiagnostic' 'PQ_Diagnostic')
+      $l1 = $diagWs.Range('B2').Text; $l2 = $diagWs.Range('B3').Text
+      Log "  qryLines         -> $l1"
+      Log "  qryProductLookup -> $l2"
+      $reloadOk = ($l1 -eq '541909') -and ($l2 -match '^\d+$')
+    } catch {
+      Log "  Diagnostic load failed: $($_.Exception.Message)"
+    }
+  }
+  # remove the diagnostic sheet and query again
+  $xl.DisplayAlerts = $false
+  foreach ($lo in @($diagWs.ListObjects)) { $lo.Delete() }
+  $diagWs.Delete()
+  foreach ($q in @($wb.Queries)) { if ($q.Name -eq 'qryDiagnostic') { $q.Delete() } }
+  foreach ($cn in @($wb.Connections)) { if ($cn.Name -like '*qryDiagnostic*') { $cn.Delete() } }
+
+  if ($reloadOk) {
+    Log 'Queries are healthy. Reloading Lines and ProductLookup from Power Query...'
     $loLines = Load-Query 'qryLines' 'Lines'
     $lw = $wb.Worksheets.Item('Lines')
     $lw.Range('G:G').NumberFormat = 'yyyy-mm-dd hh:mm'
     $loLk = Load-Query 'qryProductLookup' 'ProductLookup'
+  } elseif (-not $SkipReload) {
+    Log 'Power Query reload SKIPPED (see the result above). The queries stay in the workbook; Lines keeps its current values.'
+    Log 'Copy the lines above into the chat so the query can be fixed. Continuing with PivotTables...'
   }
 
   # ---------------- PivotTables ----------------
